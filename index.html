@@ -90,7 +90,7 @@
     pointer-events: none;
   }
   .header-inner { max-width: 920px; margin: 0 auto; position: relative; z-index: 1; }
-  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.02em; }
   .badge {
     background: rgba(255,255,255,0.16);
@@ -100,6 +100,10 @@
     font-size: 0.72rem;
     font-weight: 700;
     white-space: nowrap;
+  }
+  @media (max-width: 420px) {
+    h1 { font-size: 1.04rem; }
+    .badge { font-size: 0.62rem; padding: 3px 7px; }
   }
   .subtitle { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
 
