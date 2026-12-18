@@ -651,7 +651,7 @@
   .arena-box { min-width: 0; }
   .mode-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
     margin: 2px 0 12px;
     background: var(--surface);
@@ -687,8 +687,11 @@
   .mode-panel { min-width: 0; }
   .mode-panel[hidden] { display: none !important; }
 
-  /* 5タブ（⚔️1on1 / 🤝タッグ / 🏆トーナメント / 📊リーグ / 🔥勝ち抜き）。
-     狭い画面では5列だと「トーナメント」がはみ出すので3列（3＋2）に折る */
+  /* 6タブ（⚔️1on1 / 🤝タッグ / 🏆トーナメント / 📊リーグ / 🔥勝ち抜き / 🥊3on3）。
+     狭い画面では6列だと「トーナメント」がはみ出すので3列（3＋3の2段）に折る */
+  @media (max-width: 560px) {
+    .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   @media (max-width: 420px) {
     .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
@@ -1286,6 +1289,62 @@
   }
   .pick-av img, .pick-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pick-chip:disabled { cursor: default; }
+
+  /* ---------- 🥊 3on3（KOF式チーム勝ち抜き戦） ---------- */
+  .kof-slots { display: grid; gap: 6px; margin-bottom: 8px; min-width: 0; }
+  .kof-slot { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .kof-slot-tag {
+    flex: 0 0 auto; width: 3.3em; text-align: center;
+    font-size: 0.72rem; font-weight: 900; padding: 5px 0;
+    border-radius: 8px; background: var(--court); color: #fff;
+  }
+  .kof-team-box.team-b .kof-slot-tag { background: var(--accent, #c53a2c); }
+  .kof-slot-sel {
+    flex: 1 1 auto; min-width: 0; width: 100%;
+    padding: 6px 8px; border-radius: 8px;
+    border: 1px solid rgba(128,128,128,0.28);
+    background: var(--card, #ffffff); color: var(--fg, #111827);
+    font-size: 13px; font-weight: 700;
+  }
+  .kof-rot-btn { width: 100%; }
+  .kof-board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; min-width: 0; }
+  @media (max-width: 560px) { .kof-board { grid-template-columns: 1fr; } }
+  .kof-board-team {
+    background: var(--surface-alt); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 8px; min-width: 0;
+  }
+  .kof-board-team.kof-win { border-color: var(--accent, #d4af37); box-shadow: 0 0 0 2px rgba(212,175,55,0.22); }
+  .kof-board-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-size: 0.82rem; font-weight: 900; margin-bottom: 6px; min-width: 0;
+  }
+  .kof-board-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .kof-win-badge { flex: 0 0 auto; font-size: 0.68rem; color: #7a5600; background: #f5d76e; border-radius: 999px; padding: 2px 8px; }
+  .kof-fight-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 6px; border-radius: 9px; margin-top: 5px;
+    border: 1px solid var(--border); background: var(--card, #ffffff); min-width: 0;
+  }
+  .kof-fight-row.kof-st-champion { border-color: var(--accent, #d4af37); background: rgba(212,175,55,0.14); }
+  .kof-fight-row.kof-st-wait { opacity: 0.62; }
+  .kof-fight-slot {
+    flex: 0 0 auto; font-size: 0.64rem; font-weight: 900; padding: 2px 5px;
+    border-radius: 6px; background: var(--court); color: #fff;
+  }
+  .kof-fight-av { flex: 0 0 auto; width: 34px; height: 34px; font-size: 0.9rem; overflow: hidden; border-radius: 8px; }
+  .kof-fight-av img, .kof-fight-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .kof-fight-main { flex: 1 1 auto; min-width: 0; }
+  .kof-fight-name { font-size: 0.78rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kof-fight-sub { font-size: 0.62rem; font-weight: 700; color: var(--ink-muted); }
+  .kof-fight-status { flex: 0 0 auto; font-size: 0.64rem; font-weight: 900; white-space: nowrap; }
+  .kof-st-champion .kof-fight-status, .kof-st-standing .kof-fight-status { color: #b47b00; }
+  .kof-st-lost .kof-fight-status { color: var(--ink-muted); }
+  .kof-match-list { display: grid; gap: 6px; min-width: 0; }
+  .kof-highlight { color: #b47b00; font-weight: 900; }
+  @media (prefers-color-scheme: dark) {
+    .kof-highlight { color: #ffd75e; }
+    .kof-st-champion .kof-fight-status, .kof-st-standing .kof-fight-status { color: #ffd75e; }
+  }
 </style>
 </head>
 <body>
@@ -1405,6 +1464,7 @@
       <button type="button" class="mode-tab" data-mode="tournament" role="tab" aria-selected="false"><span class="mt-ico">🏆</span><span class="mt-label">トーナメント</span></button>
       <button type="button" class="mode-tab" data-mode="league" role="tab" aria-selected="false"><span class="mt-ico">📊</span><span class="mt-label">リーグ戦</span></button>
       <button type="button" class="mode-tab" data-mode="arcade" role="tab" aria-selected="false"><span class="mt-ico">🔥</span><span class="mt-label">勝ち抜き</span></button>
+      <button type="button" class="mode-tab" data-mode="kof" role="tab" aria-selected="false"><span class="mt-ico">🥊</span><span class="mt-label">3on3</span></button>
     </div>
 
 <div class="mode-panel" id="panel-tag" hidden>
@@ -1613,6 +1673,45 @@
       </div>
       <div class="hint">挑戦者を1人、相手を1人以上選んで開始。🧾 順番に＝選んだ相手と順に1戦ずつ（勝てば次へ・負けたら終了）／♾ エンドレス＝倒すたびに次の相手へ進み、全員を一周したら新しい順番でまた回る（負けるまで・最大100連勝）。1戦は1on1と同じルール（1ラウンド＝三すくみ1回・あいこはサドンデス・先に2ラウンドで勝利）。📅 公式は日本時間の日付＋挑戦者＋相手＋試合番号で並びも手も決まるので、同じ日・同じメンバーなら誰が押しても同じ結果になります。</div>
       <div id="arcResult"></div>
+    </div>
+
+    <div class="mode-panel" id="panel-kof" hidden>
+      <div class="tag-teams-grid kof-teams-grid">
+        <div class="tag-team-box team-a kof-team-box">
+          <div class="tag-team-head">
+            <span>🟢 チームA（先鋒・中堅・大将）</span>
+            <span class="count-badge" id="kofACount">0/3</span>
+          </div>
+          <input type="text" class="tag-name-input" id="kofANameInput" maxlength="24" placeholder="チーム名（空なら「チームA」）" autocomplete="off">
+          <div class="kof-slots" id="kofASlots"></div>
+          <button type="button" class="btn-ghost btn-sm kof-rot-btn" id="kofRotA">🔄 順番を入れ替え</button>
+        </div>
+        <div class="tag-team-box team-b kof-team-box">
+          <div class="tag-team-head">
+            <span>🔴 チームB（先鋒・中堅・大将）</span>
+            <span class="count-badge" id="kofBCount">0/3</span>
+          </div>
+          <input type="text" class="tag-name-input" id="kofBNameInput" maxlength="24" placeholder="チーム名（空なら「チームB」）" autocomplete="off">
+          <div class="kof-slots" id="kofBSlots"></div>
+          <button type="button" class="btn-ghost btn-sm kof-rot-btn" id="kofRotB">🔄 順番を入れ替え</button>
+        </div>
+      </div>
+
+      <div class="picker-actions" style="margin-bottom:10px;">
+        <button type="button" class="btn-ghost btn-sm" id="kofAutoBtn">🎲 おまかせ編成</button>
+      </div>
+
+      <div class="hint" id="kofOfficialLine">📅 今日の公式3on3</div>
+
+      <div class="battle-controls">
+        <button class="btn-primary" id="kofOfficialBtn">📅 今日の公式3on3（日替わり固定シード）</button>
+        <button class="btn-accent" id="kofRandomBtn">🎲 ランダム3on3</button>
+        <button class="btn-ghost" id="kofResetBtn">リセット</button>
+      </div>
+
+      <div class="match-note">🥊 <strong>3on3（KOF式）ルール</strong>：<strong>先鋒 vs 先鋒</strong> で開始。勝った選手がそのまま勝ち残り、相手は <strong>中堅 → 大将</strong> へ。相手チームの3人を全員倒したら勝利（最大5試合で必ず決着）。1試合は1on1と同じ（7点三すくみ・あいこはラウンド内サドンデス・先に2ラウンドで勝利）。同じ日に公式3on3を開くと、同じチーム・同じ並びなら誰の端末でも同じ勝負になります。</div>
+
+      <div id="kofResult"></div>
     </div>
 
     <div class="toast" id="toastMsg"></div>
@@ -5228,6 +5327,598 @@ function openArcadeCard() {
   });
 }
 
+/* =========================================================
+   🥊 3on3（KOF式チーム勝ち抜き戦）
+   先鋒 vs 先鋒 で開始 → 勝者がそのまま残り、相手は中堅 → 大将へ。
+   相手3人を全員倒したチームの勝利（最大5試合で必ず決着）。
+   1試合は1on1と同じエンジン（7点三すくみ・あいこはサドンデス・先に2ラウンド）。
+   同じ選手が連戦しても同じ展開にならないよう、試合番号をシードに含める。
+   ========================================================= */
+var KOF_SLOT_NAMES = ["先鋒", "中堅", "大将"];
+var kof = null;   /* 🥊 3on3 の状態 */
+var kofTeams = { A: [null, null, null], B: [null, null, null] };   /* 編成（先鋒・中堅・大将の選手ID） */
+var KOF_STATUS_META = {
+  standing: { ico: "🔥", label: "勝ち残り" },
+  champion: { ico: "👑", label: "勝ち残り" },
+  lost: { ico: "💀", label: "敗退" },
+  wait: { ico: "⏳", label: "未出陣" }
+};
+
+function kofRandomNonce() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function kofTeamName(side) {
+  var inp = $(side === "A" ? "kofANameInput" : "kofBNameInput");
+  var custom = inp ? String(inp.value || "").trim() : "";
+  return custom || (side === "A" ? "チームA" : "チームB");
+}
+
+/* 編成の空き・消えた選手を埋める（同じチーム内は重複させない。他チームとの重複はOK） */
+function kofEnsureDefaults() {
+  var all = allFightersList();
+  ["A", "B"].forEach(function (side) {
+    var arr = kofTeams[side] || [];
+    kofTeams[side] = [arr[0] || null, arr[1] || null, arr[2] || null];
+    for (var s = 0; s < 3; s++) {
+      if (kofTeams[side][s] && !findFighter(kofTeams[side][s])) kofTeams[side][s] = null;
+    }
+  });
+  if (!all.length) return;
+  var used = {};
+  ["A", "B"].forEach(function (side) {
+    for (var s = 0; s < 3; s++) if (kofTeams[side][s]) used[kofTeams[side][s]] = true;
+  });
+  ["A", "B"].forEach(function (side) {
+    for (var s = 0; s < 3; s++) {
+      if (kofTeams[side][s]) continue;
+      var f = null, i;
+      for (i = 0; i < all.length; i++) {
+        if (!used[all[i].id] && kofTeams[side].indexOf(all[i].id) < 0) { f = all[i]; break; }
+      }
+      if (!f) {
+        for (i = 0; i < all.length; i++) {
+          if (kofTeams[side].indexOf(all[i].id) < 0) { f = all[i]; break; }
+        }
+      }
+      if (!f) f = all[0];
+      kofTeams[side][s] = f.id;
+      used[f.id] = true;
+    }
+  });
+}
+
+function kofSlotsHtml(side) {
+  var all = allFightersList();
+  var cur = kofTeams[side];
+  var html = "";
+  for (var s = 0; s < 3; s++) {
+    var opts = "";
+    for (var i = 0; i < all.length; i++) {
+      var f = all[i];
+      opts += '<option value="' + escapeHtml(f.id) + '"' + (f.id === cur[s] ? " selected" : "") + '>' +
+        escapeHtml(f.name) + '（🔥' + f.p + ' ⚡' + f.s + ' 🌀' + f.t + '）</option>';
+    }
+    html += '<div class="kof-slot">' +
+      '<label class="kof-slot-tag" for="kofSel' + side + s + '">' + KOF_SLOT_NAMES[s] + '</label>' +
+      '<select class="kof-slot-sel" id="kofSel' + side + s + '" data-kofside="' + side + '" data-kofslot="' + s + '">' + opts + '</select>' +
+      '</div>';
+  }
+  return html;
+}
+
+function renderKofPickers() {
+  kofEnsureDefaults();
+  var a = $("kofASlots"), b = $("kofBSlots");
+  if (a) a.innerHTML = kofSlotsHtml("A");
+  if (b) b.innerHTML = kofSlotsHtml("B");
+  var ca = $("kofACount"), cb = $("kofBCount");
+  if (ca) ca.textContent = kofTeams.A.filter(function (id) { return !!id; }).length + "/3";
+  if (cb) cb.textContent = kofTeams.B.filter(function (id) { return !!id; }).length + "/3";
+  var line = $("kofOfficialLine");
+  if (line) line.textContent = "📅 " + jstDateKey() + " 公式3on3（JST 0時切替・同じ日・同じチームなら同じ勝負）";
+}
+
+/* スロットの選手を変える（同じチームの別枠にいたら入れ替え） */
+function setKofSlot(side, slot, id) {
+  if (!kofTeams[side] || slot < 0 || slot > 2) return;
+  if (!findFighter(id)) return;
+  var arr = kofTeams[side];
+  var dup = arr.indexOf(id);
+  if (dup >= 0 && dup !== slot) arr[dup] = arr[slot];
+  arr[slot] = id;
+  resetKofMatch();
+  renderKofPickers();
+}
+
+/* 順番を入れ替え（先鋒→中堅→大将→先鋒 の順に繰り上げ） */
+function kofRotate(side) {
+  var arr = kofTeams[side];
+  kofTeams[side] = [arr[1], arr[2], arr[0]];
+  resetKofMatch();
+  renderKofPickers();
+  showToast("🔄 " + (side === "A" ? "チームA" : "チームB") + "の順番を入れ替えたよ");
+}
+
+/* おまかせ編成（6スロットをランダムに。選手が6人未満なら順繰りで埋める） */
+function kofAutoBuild() {
+  var all = allFightersList();
+  if (!all.length) { showToast("選手がいないよ"); return; }
+  var pool = all.slice();
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  var ids = [];
+  for (var k = 0; k < 6; k++) ids.push(pool[k % pool.length].id);
+  kofTeams.A = [ids[0], ids[1], ids[2]];
+  kofTeams.B = [ids[3], ids[4], ids[5]];
+  resetKofMatch();
+  renderKofPickers();
+  var fa = findFighter(ids[0]), fb = findFighter(ids[3]);
+  showToast("🎲 おまかせ編成！ 先鋒 " + (fa ? fa.name : "—") + " vs " + (fb ? fb.name : "—"));
+}
+
+function resetKofMatch() {
+  kof = null;
+  var box = $("kofResult");
+  if (box) box.innerHTML = "";
+  if (currentMode === "kof") {
+    var st = $("matchStatus");
+    if (st) st.textContent = "🥊 チームを組んで3on3";
+  }
+}
+
+function kofModeLine() {
+  if (!kof) return "";
+  return kof.mode === "official" ? "📅 " + kof.dateKey + " 公式3on3" : "🎲 ランダム3on3";
+}
+
+/* 1試合ぶんのシード：日付＋両チーム＋試合番号＋両者の枠（先鋒/中堅/大将）。
+   試合番号（M）を必ず含めるので、同じ選手が連戦しても同じ乱数展開にならない。 */
+function kofSeedBase(no, aIdx, bIdx) {
+  var ka = kof.teamA.fighters.map(fighterSeedKey).join("+");
+  var kb = kof.teamB.fighters.map(fighterSeedKey).join("+");
+  if (kof.mode === "official") {
+    return "kof3|official|" + kof.dateKey + "|A:" + ka + "|B:" + kb + "|M" + no + "|S" + aIdx + "v" + bIdx;
+  }
+  return "kof3|random|" + kof.nonce + "|M" + no + "|S" + aIdx + "v" + bIdx;
+}
+
+function startKof(mode) {
+  kofEnsureDefaults();
+  var fA = kofTeams.A.map(findFighter);
+  var fB = kofTeams.B.map(findFighter);
+  var okA = fA.length === 3 && fA.every(function (f) { return !!f; });
+  var okB = fB.length === 3 && fB.every(function (f) { return !!f; });
+  if (!okA || !okB) { showToast("両チーム3人ずつ選んでね"); return; }
+  var m = mode === "official" ? "official" : "random";
+  kof = {
+    mode: m,
+    dateKey: m === "official" ? jstDateKey() : null,
+    nonce: m === "official" ? "official" : kofRandomNonce(),
+    teamA: { name: kofTeamName("A"), fighters: fA },
+    teamB: { name: kofTeamName("B"), fighters: fB },
+    aIdx: 0, bIdx: 0, no: 0,
+    results: [],
+    aWins: [0, 0, 0], bWins: [0, 0, 0],
+    aLost: [false, false, false], bLost: [false, false, false],
+    aEntered: [false, false, false], bEntered: [false, false, false],
+    finished: false, winnerSide: 0
+  };
+  kofRun();
+  renderKof();
+  var box = $("kofResult");
+  if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  var wt = kof.winnerSide === 1 ? kof.teamA : kof.teamB;
+  showToast("🥊 " + wt.name + " の勝利！");
+}
+
+/* 最後まで一気に回す（最大5試合・必ず決着） */
+function kofRun() {
+  if (!kof) return;
+  var guard = 0;
+  while (!kof.finished && guard++ < 10) {
+    var ai = kof.aIdx, bi = kof.bIdx;
+    var no = kof.no + 1;
+    var fa = kof.teamA.fighters[ai], fb = kof.teamB.fighters[bi];
+    var sim = simulateMatch(fa, fb, kofSeedBase(no, ai, bi));
+    var rec = {
+      no: no, aIdx: ai, bIdx: bi, a: fa, b: fb,
+      s1: sim.s1, s2: sim.s2, winnerSide: sim.winnerSide, winner: sim.winner,
+      sudden: sim.sudden, logs: sim.logs
+    };
+    kof.results.push(rec);
+    kof.no = no;
+    kof.aEntered[ai] = true;
+    kof.bEntered[bi] = true;
+    if (sim.winnerSide === 1) {
+      kof.aWins[ai]++;
+      kof.bLost[bi] = true;
+      if (bi >= 2) { kof.finished = true; kof.winnerSide = 1; }
+      else kof.bIdx = bi + 1;
+    } else {
+      kof.bWins[bi]++;
+      kof.aLost[ai] = true;
+      if (ai >= 2) { kof.finished = true; kof.winnerSide = 2; }
+      else kof.aIdx = ai + 1;
+    }
+  }
+}
+
+/* 選手の状態：勝ち残り／敗退／未出陣、撃破数（倒した相手の人数） */
+function kofFighterState(side, slot) {
+  if (!kof) return null;
+  var wins = (side === "A" ? kof.aWins : kof.bWins)[slot];
+  var lost = (side === "A" ? kof.aLost : kof.bLost)[slot];
+  var entered = (side === "A" ? kof.aEntered : kof.bEntered)[slot];
+  var cur = side === "A" ? kof.aIdx : kof.bIdx;
+  var sideNo = side === "A" ? 1 : 2;
+  var state;
+  if (lost) state = "lost";
+  else if (kof.finished) state = (kof.winnerSide === sideNo && slot === cur) ? "champion" : (entered ? "standing" : "wait");
+  else state = (slot === cur) ? "standing" : "wait";
+  return { state: state, wins: wins, lost: lost, entered: entered, meta: KOF_STATUS_META[state] };
+}
+
+/* ハイライト：3人抜き／大将戦で逆転勝利／大将同士の一騎打ち */
+function kofHighlights() {
+  var out = [];
+  if (!kof || !kof.finished) return out;
+  ["A", "B"].forEach(function (side) {
+    var wins = side === "A" ? kof.aWins : kof.bWins;
+    var team = side === "A" ? kof.teamA : kof.teamB;
+    for (var s = 0; s < 3; s++) {
+      if (wins[s] >= 3) {
+        out.push("🔥 3人抜き！" + team.fighters[s].name + "（" + team.name + "・" + KOF_SLOT_NAMES[s] + "）");
+      }
+    }
+  });
+  var lostArr = kof.winnerSide === 1 ? kof.aLost : kof.bLost;
+  var cur = kof.winnerSide === 1 ? kof.aIdx : kof.bIdx;
+  var wTeam = kof.winnerSide === 1 ? kof.teamA : kof.teamB;
+  if (cur === 2 && lostArr[0] && lostArr[1]) {
+    out.push("🏆 大将戦で逆転勝利！" + wTeam.name + "・大将 " + wTeam.fighters[2].name);
+  }
+  var last = kof.results[kof.results.length - 1];
+  if (last && last.aIdx === 2 && last.bIdx === 2) out.push("⚔️ 大将同士の一騎打ち！");
+  return out;
+}
+
+function kofSlotLine(idx, f) {
+  return KOF_SLOT_NAMES[idx] + "・" + f.name;
+}
+
+/* 結果テキスト（コピーは全文／Bluesky投稿は300文字に収めた短縮版） */
+function kofShareText() {
+  if (!kof) return "";
+  var winTeam = kof.winnerSide === 1 ? kof.teamA : kof.teamB;
+  var lines = [];
+  lines.push("🥊 ブルスカ天下一武道会 3on3 結果");
+  lines.push(kofModeLine() + (kof.mode === "official" ? "（同じ日・同じチームなら同じ勝負）" : ""));
+  lines.push("🏆 " + winTeam.name + " 勝利！");
+  var hl = kofHighlights();
+  for (var h = 0; h < hl.length; h++) lines.push(hl[h]);
+  lines.push("── 勝ち抜き経過（" + kof.results.length + "試合） ──");
+  for (var i = 0; i < kof.results.length; i++) {
+    var r = kof.results[i];
+    lines.push("第" + r.no + "試合　" + kofSlotLine(r.aIdx, r.a) + " " + r.s1 + "-" + r.s2 + " " + kofSlotLine(r.bIdx, r.b) + " → " + r.winner.name);
+  }
+  var sides = [["A", kof.teamA], ["B", kof.teamB]];
+  for (var si = 0; si < sides.length; si++) {
+    var side = sides[si][0], tm = sides[si][1];
+    lines.push((si === 0 ? "🟢 " : "🔴 ") + tm.name + "：");
+    for (var s = 0; s < 3; s++) {
+      var st = kofFighterState(side, s);
+      var f = tm.fighters[s];
+      lines.push(" " + KOF_SLOT_NAMES[s] + " " + f.name + "（🔥" + f.p + "/⚡" + f.s + "/🌀" + f.t + "） " + st.meta.ico + st.meta.label +
+        (st.wins > 0 ? "・⚔撃破" + st.wins : ""));
+    }
+  }
+  lines.push("#ブルスカ天下一武道会");
+  if (ALLOW_SHARE && typeof pageUrl === "function") lines.push(pageUrl());
+  return lines.join("\n");
+}
+
+function kofPostText() {
+  var full = kofShareText();
+  if (!full || full.length <= 300) return full;
+  var winTeam = kof.winnerSide === 1 ? kof.teamA : kof.teamB;
+  var loseTeam = kof.winnerSide === 1 ? kof.teamB : kof.teamA;
+  var lines = [];
+  lines.push("🥊 ブルスカ天下一武道会 3on3 結果");
+  lines.push(kofModeLine());
+  lines.push("🏆 " + winTeam.name + " 勝利！");
+  var hl = kofHighlights();
+  for (var h = 0; h < hl.length && h < 2; h++) lines.push(hl[h]);
+  lines.push(winTeam.name + "：" + winTeam.fighters.map(function (f) { return f.name; }).join(" → "));
+  lines.push(loseTeam.name + "：" + loseTeam.fighters.map(function (f) { return f.name; }).join(" → "));
+  lines.push("試合数：" + kof.results.length + "（" + kof.results.map(function (r) { return r.s1 + "-" + r.s2; }).join(" / ") + "）");
+  lines.push("#ブルスカ天下一武道会");
+  if (ALLOW_SHARE && typeof pageUrl === "function") lines.push(pageUrl());
+  var t = lines.join("\n");
+  if (t.length > 300) t = t.slice(0, 299) + "…";
+  return t;
+}
+
+/* ---------- 3on3 画面 ---------- */
+function kofBoardHtml(side) {
+  var tm = side === "A" ? kof.teamA : kof.teamB;
+  var win = (kof.winnerSide === (side === "A" ? 1 : 2));
+  var html = '<div class="kof-board-team ' + (side === "A" ? "kof-a" : "kof-b") + (win ? " kof-win" : "") + '">' +
+    '<div class="kof-board-head"><span>' + (side === "A" ? "🟢" : "🔴") + ' ' + escapeHtml(tm.name) + '</span>' +
+    (win ? '<span class="kof-win-badge">🏆 WIN</span>' : '') + '</div>';
+  for (var s = 0; s < 3; s++) {
+    var f = tm.fighters[s];
+    var st = kofFighterState(side, s);
+    html += '<div class="kof-fight-row kof-st-' + st.state + '">' +
+      '<span class="kof-fight-slot">' + KOF_SLOT_NAMES[s] + '</span>' +
+      '<div class="avatar kof-fight-av">' + renderAvatarHtml(f) + '</div>' +
+      '<div class="kof-fight-main">' +
+        '<div class="kof-fight-name">' + escapeHtml(f.name) + '</div>' +
+        '<div class="kof-fight-sub">🔥' + f.p + ' ⚡' + f.s + ' 🌀' + f.t + (st.wins > 0 ? ' ・⚔撃破' + st.wins : '') + '</div>' +
+      '</div>' +
+      '<span class="kof-fight-status">' + st.meta.ico + ' ' + st.meta.label + '</span>' +
+      '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderKof() {
+  var box = $("kofResult");
+  if (!box) return;
+  if (!kof) { box.innerHTML = ""; return; }
+  var winTeam = kof.winnerSide === 1 ? kof.teamA : kof.teamB;
+  var hl = kofHighlights();
+  var html = "";
+  html += '<div class="trn-summary"><span>' + escapeHtml(kofModeLine()) + '</span><span>' + kof.results.length + '試合・' + escapeHtml(winTeam.name) + ' 勝利</span></div>';
+  if (kof.mode === "official") {
+    html += '<div class="hint" style="text-align:center;">同じ日・同じチーム・同じ並びなら、誰が押しても同じ勝負（JST 0:00で切り替え）</div>';
+  }
+  html += '<div class="champ-box kof-champ">' +
+    '<div class="champ-title">🏆 ' + escapeHtml(winTeam.name) + ' 勝利！</div>';
+  for (var h = 0; h < hl.length; h++) html += '<div class="champ-sub kof-highlight">' + escapeHtml(hl[h]) + '</div>';
+  html += '<div class="champ-sub">' + kof.results.length + '試合で決着' + (kof.winnerSide === 1 ? '（チームA）' : '（チームB）') + '</div>';
+  html += '</div>';
+
+  html += '<div class="kof-board">' + kofBoardHtml("A") + kofBoardHtml("B") + '</div>';
+
+  html += '<div class="sub-head" style="margin-top:12px;">勝ち抜き経過（' + kof.results.length + '試合）</div>';
+  html += '<div class="kof-match-list">';
+  for (var i = 0; i < kof.results.length; i++) {
+    var r = kof.results[i];
+    html += '<details class="matches kof-match-item"><summary>第' + r.no + '試合：' +
+      KOF_SLOT_NAMES[r.aIdx] + ' ' + escapeHtml(r.a.name) + ' ' + r.s1 + '-' + r.s2 + ' ' + escapeHtml(r.b.name) + ' ' + KOF_SLOT_NAMES[r.bIdx] +
+      ' → 🏆 ' + escapeHtml(r.winner.name) + '</summary>' +
+      '<div class="match-detail" style="margin-top:8px;">' +
+      r.logs.map(function (l) { return logRoundHtml(l, r.a, r.b); }).join("") +
+      '</div></details>';
+  }
+  html += '</div>';
+
+  var shareText = kofShareText(), postText = kofPostText();
+  html += '<div class="sub-head" style="margin-top:12px;">結果テキスト</div>';
+  html += shareBlockHtml(shareText, "kofShare", "結果をコピー");
+  if (ALLOW_SHARE && postText !== shareText) {
+    html += '<div class="hint" style="text-align:center;">Bluesky投稿ボタンは300文字に収めるため短縮版（コピーは全文）</div>';
+  }
+  html += '<div class="card-shot-row"><button type="button" class="btn-accent btn-sm" id="kofCardBtn">📷 3on3結果カード画像を作る</button></div>';
+  html += '<div class="seed-row" style="margin-top:12px;"><button type="button" class="btn-primary" id="kofAgainBtn">🔁 もう一度3on3</button></div>';
+  box.innerHTML = html;
+  bindShare("kofShare", shareText, postText);
+  var cb = $("kofCardBtn");
+  if (cb) cb.addEventListener("click", openKofCard);
+  var ag = $("kofAgainBtn");
+  if (ag) ag.addEventListener("click", function () { if (kof) startKof(kof.mode); });
+  var st = $("matchStatus");
+  if (st && currentMode === "kof") st.textContent = "🥊 3on3終了（" + winTeam.name + " 勝利）";
+}
+
+/* ---------- 📷 3on3 専用の結果カード（1080×1350・2倍描画） ---------- */
+function buildKof3Card(noImages, imgs) {
+  var w = CARD_W, h = CARD_MIN_H;
+  var c = cardNew(w, h), ctx = c.ctx;
+  var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
+  if (!ctx) return out;
+  cardPaintCourt(ctx, w, h);
+  cardHeader(ctx, w, "🥊 ブルスカ・3on3",
+    kof.mode === "official" ? "📅 " + kof.dateKey + " 公式3on3" : "🎲 ランダム3on3");
+
+  var winSide = kof.winnerSide;
+  var winTeam = winSide === 1 ? kof.teamA : kof.teamB;
+  var hl = kofHighlights();
+
+  /* 勝利チーム名 */
+  var winTxt = "🏆 " + winTeam.name + " 勝利！";
+  var winSize = cardFitSize(ctx, winTxt, w - 180, 56, 30, "900");
+  cardFont(ctx, "900", winSize);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.fillText(winTxt, w / 2 + 3, 273);
+  ctx.fillStyle = "#ffd75e";
+  ctx.fillText(winTxt, w / 2, 270);
+
+  /* ハイライト（最大2行） */
+  var hlY = 314;
+  for (var hi = 0; hi < hl.length && hi < 2; hi++) {
+    var ht = hl[hi];
+    var hs = cardFitSize(ctx, ht, w - 140, 28, 16, "900");
+    cardFont(ctx, "900", hs);
+    ctx.fillStyle = hi === 0 ? "#f5d76e" : "rgba(247,230,168,0.9)";
+    ctx.fillText(ht, w / 2, hlY + hi * 34);
+  }
+
+  /* チームA/B の3人ずつ（サムネ＋先鋒/中堅/大将＋状態） */
+  var boxW = 474, gap = 36, boxX0 = (w - (boxW * 2 + gap)) / 2;
+  var topY = 352, headH = 50, rowH = 150;
+  ["A", "B"].forEach(function (side) {
+    var bx = side === "A" ? boxX0 : boxX0 + boxW + gap;
+    var tm = side === "A" ? kof.teamA : kof.teamB;
+    var isWin = (winSide === (side === "A" ? 1 : 2));
+    ctx.save();
+    cardRoundRect(ctx, bx, topY, boxW, headH, 12);
+    ctx.fillStyle = isWin ? "rgba(212,175,55,0.30)" : "rgba(255,255,255,0.08)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = isWin ? "rgba(245,215,110,0.85)" : "rgba(255,255,255,0.22)";
+    ctx.stroke();
+    ctx.restore();
+    var headTxt = (side === "A" ? "🟢 " : "🔴 ") + tm.name + (isWin ? "  🏆" : "");
+    var headSize = cardFitSize(ctx, headTxt, boxW - 36, 30, 17, "900");
+    cardFont(ctx, "900", headSize);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isWin ? "#ffe58a" : "#ffffff";
+    ctx.fillText(headTxt, bx + boxW / 2, topY + headH / 2 + 1);
+
+    for (var s = 0; s < 3; s++) {
+      var f = tm.fighters[s];
+      var st = kofFighterState(side, s);
+      var ry = topY + headH + 8 + s * rowH;
+      ctx.save();
+      cardRoundRect(ctx, bx, ry, boxW, rowH - 8, 12);
+      ctx.fillStyle = (st.state === "champion" || st.state === "standing") ? "rgba(255,215,94,0.15)"
+        : (st.state === "lost" ? "rgba(255,255,255,0.045)" : "rgba(255,255,255,0.025)");
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = (st.state === "champion") ? "rgba(255,215,94,0.75)" : "rgba(255,255,255,0.14)";
+      ctx.stroke();
+      ctx.restore();
+
+      var avS = 100;
+      var avX = bx + 14, avY = ry + (rowH - 8 - avS) / 2;
+      cardDrawAvatar(ctx, f, noImages ? null : cardFighterImg(imgs, f), avX, avY, avS, 4);
+
+      var tx = avX + avS + 14;
+      var maxTW = bx + boxW - 14 - tx;
+      cardFont(ctx, "900", 22);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#f5d76e";
+      ctx.fillText(KOF_SLOT_NAMES[s], tx, ry + 30);
+
+      var nmSize = cardFitSize(ctx, f.name, maxTW, 30, 16, "900");
+      cardFont(ctx, "900", nmSize);
+      ctx.fillStyle = st.state === "wait" ? "rgba(255,255,255,0.55)" : "#ffffff";
+      ctx.fillText(f.name, tx, ry + 66);
+
+      var statTxt = st.meta.ico + " " + st.meta.label + (st.wins > 0 ? "   ⚔ 撃破" + st.wins : "");
+      var statCol = st.state === "lost" ? "rgba(255,255,255,0.58)"
+        : (st.state === "wait" ? "rgba(255,255,255,0.42)" : "#ffd75e");
+      var stSize = cardFitSize(ctx, statTxt, maxTW, 24, 14, "800");
+      cardFont(ctx, "800", stSize);
+      ctx.fillStyle = statCol;
+      ctx.fillText(statTxt, tx, ry + 99);
+
+      cardFont(ctx, "700", 20);
+      ctx.fillStyle = "rgba(255,255,255,0.62)";
+      ctx.fillText("🔥" + f.p + " ⚡" + f.s + " 🌀" + f.t, tx, ry + 127);
+    }
+  });
+
+  /* 試合結果（最大5試合） */
+  var mTop = topY + headH + 8 + 3 * rowH + 12;
+  cardFont(ctx, "800", 24);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "rgba(247,230,168,0.94)";
+  ctx.fillText("勝ち抜き経過 " + kof.results.length + "試合", 62, mTop + 18);
+  var listTop = mTop + 30;
+  var listRowH = 48;
+  for (var ri = 0; ri < kof.results.length; ri++) {
+    var r = kof.results[ri];
+    var ry2 = listTop + ri * listRowH;
+    ctx.save();
+    cardRoundRect(ctx, 48, ry2, w - 96, listRowH - 6, 9);
+    ctx.fillStyle = ri % 2 === 0 ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.045)";
+    ctx.fill();
+    ctx.restore();
+    var ty = ry2 + (listRowH - 6) / 2;
+    ctx.textBaseline = "middle";
+    cardFont(ctx, "900", 20);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.fillText("第" + r.no + "試合", 62, ty);
+    var leftTxt = KOF_SLOT_NAMES[r.aIdx] + " " + r.a.name;
+    var ls = cardFitSize(ctx, leftTxt, 300, 24, 13, "900");
+    cardFont(ctx, "900", ls);
+    ctx.fillStyle = r.winnerSide === 1 ? "#ffd75e" : "rgba(255,255,255,0.62)";
+    ctx.textAlign = "right";
+    ctx.fillText(leftTxt, 480, ty);
+    cardFont(ctx, "900", 24);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(r.s1 + "-" + r.s2, w / 2, ty);
+    var rightTxt = r.b.name + " " + KOF_SLOT_NAMES[r.bIdx];
+    var rs = cardFitSize(ctx, rightTxt, 300, 24, 13, "900");
+    cardFont(ctx, "900", rs);
+    ctx.fillStyle = r.winnerSide === 2 ? "#ffd75e" : "rgba(255,255,255,0.62)";
+    ctx.textAlign = "left";
+    ctx.fillText(rightTxt, 600, ty);
+  }
+
+  cardFont(ctx, "700", 20);
+  ctx.fillStyle = "rgba(255,255,255,0.68)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("金の名前＝勝者／🔥勝ち残り・💀敗退・⏳未出陣／⚔撃破＝倒した人数", w / 2, 1178);
+
+  cardFooter(ctx, w, h, 36, 22);
+  return out;
+}
+
+function openKofCard() {
+  if (!kof || !kof.finished) {
+    showToast("3on3が終わってから作れるよ");
+    return;
+  }
+  showToast("📷 3on3結果カードを作ってるよ…");
+  var dk = kof.dateKey || jstDateKey();
+  var list = kof.teamA.fighters.concat(kof.teamB.fighters);
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildKof3Card(noImages, imgs); }, ratio);
+    };
+  };
+  cardPreloadFighters(list).then(function (imgs) {
+    showCardModal("blueska-tenkaichi-3on3-" + dk + ".png", "3on3の結果カード", render(imgs));
+  }, function () {
+    showCardModal("blueska-tenkaichi-3on3-" + dk + ".png", "3on3の結果カード", render(null));
+  });
+}
+
+function initKofUI() {
+  kofEnsureDefaults();
+  renderKofPickers();
+  var bAuto = $("kofAutoBtn"); if (bAuto) bAuto.addEventListener("click", kofAutoBuild);
+  var bOff = $("kofOfficialBtn"); if (bOff) bOff.addEventListener("click", function () { startKof("official"); });
+  var bRnd = $("kofRandomBtn"); if (bRnd) bRnd.addEventListener("click", function () { startKof("random"); });
+  var bRst = $("kofResetBtn"); if (bRst) bRst.addEventListener("click", function () { resetKofMatch(); renderKofPickers(); showToast("リセットしたよ"); });
+  var rA = $("kofRotA"); if (rA) rA.addEventListener("click", function () { kofRotate("A"); });
+  var rB = $("kofRotB"); if (rB) rB.addEventListener("click", function () { kofRotate("B"); });
+  ["kofASlots", "kofBSlots"].forEach(function (id) {
+    var el = $(id);
+    if (!el || !el.addEventListener) return;
+    el.addEventListener("change", function (ev) {
+      var sel = ev && ev.target && ev.target.closest ? ev.target.closest("select[data-kofside]") : null;
+      if (!sel) return;
+      setKofSlot(sel.getAttribute("data-kofside"), parseInt(sel.getAttribute("data-kofslot"), 10), sel.value);
+    });
+  });
+  ["kofANameInput", "kofBNameInput"].forEach(function (id) {
+    var inp = $(id);
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      if (!kof) return;
+      kof.teamA.name = kofTeamName("A");
+      kof.teamB.name = kofTeamName("B");
+      renderKof();
+    });
+  });
+}
+
 /* ---------- プレビューのモーダル ---------- */
 
 /* iOS 判定（Safari の <a download> は「写真」ではなく“ファイル”アプリに入るので導線を変える） */
@@ -5403,7 +6094,7 @@ function showCardModal(filename, caption, render) {
 
 /* ========================= モード切替 ========================= */
 function setMode(mode) {
-  if (mode !== "tag" && mode !== "duel" && mode !== "tournament" && mode !== "league" && mode !== "arcade") mode = "duel";
+  if (mode !== "tag" && mode !== "duel" && mode !== "tournament" && mode !== "league" && mode !== "arcade" && mode !== "kof") mode = "duel";
   currentMode = mode;
   stopAuto();
   tagStopAuto();
@@ -5414,14 +6105,17 @@ function setMode(mode) {
     if (on) tabs[i].classList.add("active"); else tabs[i].classList.remove("active");
     tabs[i].setAttribute("aria-selected", on ? "true" : "false");
   }
-  var ids = { tag: "panel-tag", duel: "panel-duel", tournament: "panel-tournament", league: "panel-league", arcade: "panel-arcade" };
+  var ids = { tag: "panel-tag", duel: "panel-duel", tournament: "panel-tournament", league: "panel-league", arcade: "panel-arcade", kof: "panel-kof" };
   for (var k in ids) {
     if (!hasOwn(ids, k)) continue;
     var el = $(ids[k]);
     if (el) el.hidden = (k !== mode);
   }
   var st = $("matchStatus");
-  if (mode === "tag") {
+  if (mode === "kof") {
+    renderKofPickers();
+    if (st) st.textContent = kof ? "🥊 3on3終了（" + (kof.winnerSide === 1 ? kof.teamA.name : kof.teamB.name) + " 勝利）" : "🥊 チームを組んで3on3";
+  } else if (mode === "tag") {
     renderTagPickers();
     renderTagHeader();
     if (st) st.textContent = tagMatch ? (tagMatch.finished ? "🤝 タッグ戦終了" : "🤝 タッグ戦中") : "🤝 2人ずつ選んでタッグ戦";
@@ -7180,6 +7874,7 @@ function initTagUI() {
 loadState();
 initTournamentUI();
 initTagUI();
+initKofUI();
 renderAll();
 resetMatch();
 
