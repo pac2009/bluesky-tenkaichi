@@ -2373,19 +2373,31 @@ function postImageList(post) {
   return out;
 }
 
-function fighterFromPost(post) {
+/* 複数画像の投稿で、i枚目（1始まり）を表す名前。番号が切れないよう元の名前は15文字まで */
+function numberedFighterName(baseName, idx, total) {
+  return String(baseName || "挑戦者").slice(0, 15) + " [" + (idx + 1) + "/" + total + "]";
+}
+
+/* imgIndex は0始まりの画像番号（省略時は0＝1枚目）。
+   複数画像の投稿では1枚ごとに別選手（別ID・別シード）にし、
+   1枚目だけは従来のID/シード（#imgなし）を互換のため維持する。 */
+function fighterFromPost(post, imgIndex) {
   var author = post.author || {};
-  var stats = hashToStats("at-uri:" + post.uri);
   var imgs = postImageList(post);
+  var multi = imgs.length >= 2;
+  var idx = multi ? Math.max(0, Math.min(imgs.length - 1, Number(imgIndex) || 0)) : 0;
+  var suffix = (multi && idx >= 1) ? "#img" + (idx + 1) : "";
+  var stats = hashToStats("at-uri:" + post.uri + suffix);
   var handle = author.handle || "";
-  var displayName = (author.displayName || handle || "挑戦者").slice(0, 20);
+  var baseName = (author.displayName || handle || "挑戦者").slice(0, 20);
+  var displayName = multi ? numberedFighterName(baseName, idx, imgs.length) : baseName;
   var text = (post.record && post.record.text) ? post.record.text.replace(/\s+/g, " ").trim() : "";
   return {
-    id: "bsky:" + post.uri,
+    id: "bsky:" + post.uri + suffix,
     name: displayName,
     type: "bsky",
     p: stats.p, s: stats.s, t: stats.t,
-    img: imgs.length ? imgs[0].full : (author.avatar || ""),
+    img: imgs.length ? imgs[idx].full : (author.avatar || ""),
     imgIsAvatar: !imgs.length,
     bskyUrl: bskyUrlFromUri(post.uri, handle),
     handle: handle,
@@ -2477,31 +2489,39 @@ function orderPostsForList(posts) {
   return { ordered: withImg.concat(withThumb, without), withImgCount: withImg.length };
 }
 
+/* 複数画像の投稿は画像1枚ごとに1行（別選手として登録できる行）に展開する。
+   1枚以下の投稿は従来どおり1行。件数カウントは投稿単位のまま（この関数は行だけ増やす）。 */
 function renderTagPosts(ordered) {
-  return ordered.map(function (p) {
+  var html = "";
+  ordered.forEach(function (p) {
     try {
       var imgs = postImageList(p);
-      var thumb = imgs.length ? imgs[0].thumb : ((p.author && p.author.avatar) || "");
+      var rows = imgs.length >= 2 ? imgs.length : 1;
       var name = (p.author && (p.author.displayName || p.author.handle)) || "";
       var text = (p.record && p.record.text) ? p.record.text.replace(/\s+/g, " ").trim() : "";
       var uri = p.uri;
-      return '' +
-        '<div class="result-item">' +
-          (thumb
-            ? '<img class="result-thumb" src="' + escapeHtml(thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-            : '<div class="result-thumb"></div>') +
-          '<div class="result-body">' +
-            '<div class="result-name">' + escapeHtml(name) + '</div>' +
-            '<div class="result-text">' + escapeHtml(text.slice(0, 90)) + '</div>' +
-            '<div class="result-btns">' +
-              '<button class="btn-primary" data-act="tagP1" data-uri="' + escapeHtml(uri) + '">P1へ</button>' +
-              '<button class="btn-accent" data-act="tagP2" data-uri="' + escapeHtml(uri) + '">P2へ</button>' +
-              '<button class="btn-ghost" data-act="tagLink" data-uri="' + escapeHtml(uri) + '">🔗 リンク</button>' +
+      for (var idx = 0; idx < rows; idx++) {
+        var thumb = imgs.length ? imgs[idx].thumb : ((p.author && p.author.avatar) || "");
+        var rowName = imgs.length >= 2 ? numberedFighterName(name, idx, imgs.length) : name;
+        html += '' +
+          '<div class="result-item">' +
+            (thumb
+              ? '<img class="result-thumb" src="' + escapeHtml(thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+              : '<div class="result-thumb"></div>') +
+            '<div class="result-body">' +
+              '<div class="result-name">' + escapeHtml(rowName) + '</div>' +
+              '<div class="result-text">' + escapeHtml(text.slice(0, 90)) + '</div>' +
+              '<div class="result-btns">' +
+                '<button class="btn-primary" data-act="tagP1" data-uri="' + escapeHtml(uri) + '" data-img-idx="' + idx + '">P1へ</button>' +
+                '<button class="btn-accent" data-act="tagP2" data-uri="' + escapeHtml(uri) + '" data-img-idx="' + idx + '">P2へ</button>' +
+                '<button class="btn-ghost" data-act="tagLink" data-uri="' + escapeHtml(uri) + '">🔗 リンク</button>' +
+              '</div>' +
             '</div>' +
-          '</div>' +
-        '</div>';
-    } catch (e) { return ""; }
-  }).join("");
+          '</div>';
+      }
+    } catch (e) { /* 1件の壊れた投稿で全体を止めない */ }
+  });
+  return html;
 }
 
 function bskyTextSearchUrl(tag) {
@@ -2688,9 +2708,9 @@ $("tagInput").addEventListener("keydown", function (e) {
   if (e.key === "Enter") { e.preventDefault(); $("searchBtn").click(); }
 });
 
-function registerFromUri(uri, asP1) {
+function registerFromUri(uri, asP1, imgIdx) {
   return fetchPost(uri).then(function (post) {
-    var f = fighterFromPost(post);
+    var f = fighterFromPost(post, imgIdx);
     var existing = null;
     for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === f.id) existing = customFighters[i];
     if (!existing) {
@@ -2727,7 +2747,9 @@ function bindRosterClicks(el) {
       ev.stopPropagation();
       var f = findFighter(id);
       if (f && f.bskyUrl) {
-        var link = pageUrl() + "?vs=" + encodeURIComponent(f.bskyUrl);
+        /* 複数画像の投稿から作った選手は何枚目かを &img=N（1始まり）で引き継ぐ */
+        var imgNo = /#img(\d+)$/.exec(f.id || "");
+        var link = pageUrl() + "?vs=" + encodeURIComponent(f.bskyUrl) + (imgNo ? "&img=" + imgNo[1] : "");
         copyText(link, "挑戦状リンクをコピーしたよ！ 貼って勝負を挑もう");
       }
       return;
@@ -2763,8 +2785,10 @@ $("tagResults").addEventListener("click", function (ev) {
   if (!btn) return;
   var act = btn.getAttribute("data-act");
   var uri = btn.getAttribute("data-uri");
-  if (act === "tagP1") registerFromUri(uri, true);
-  else if (act === "tagP2") registerFromUri(uri, false);
+  var imgAttr = btn.getAttribute("data-img-idx");
+  var imgIdx = imgAttr ? (Number(imgAttr) || 0) : 0;
+  if (act === "tagP1") registerFromUri(uri, true, imgIdx);
+  else if (act === "tagP2") registerFromUri(uri, false, imgIdx);
   else if (act === "tagLink") {
     var parsed = parseBskyPostUrl(uri);
     var url = parsed ? bskyUrlFromUri(uri, parsed.actor) : uri;
@@ -2788,12 +2812,14 @@ function handleChallengeParam() {
   var params = new URLSearchParams(location.search);
   var vs = params.get("vs");
   if (!vs) return;
+  var imgParam = params.get("img");
+  var imgIdx = imgParam ? Math.max(0, (Number(imgParam) || 1) - 1) : 0;
   var banner = $("challengeBanner");
   banner.style.display = "block";
   banner.textContent = "🥋 挑戦状が届いた！ 対戦相手を読み込み中…";
 
   fetchPost(vs).then(function (post) {
-    var f = fighterFromPost(post);
+    var f = fighterFromPost(post, imgIdx);
     var exists = false;
     for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === f.id) exists = true;
     if (!exists) {
