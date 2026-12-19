@@ -2342,13 +2342,19 @@ function postRealImages(post) {
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i];
       if (!im) continue;
-      var full = im.fullsize || im.thumb;
-      if (full) out.push({ full: full, thumb: im.thumb || full });
+      var full = im.fullsize || im.thumb || im.thumbnail;
+      var thumb = im.thumb || im.thumbnail || full;
+      if (full) out.push({ full: full, thumb: thumb });
     }
   }
   if (e) {
+    /* images#view（images）と gallery#view（items）、および recordWithMedia の media 側 */
     push(e.images);
-    if (e.media) push(e.media.images);
+    push(e.items);
+    if (e.media) {
+      push(e.media.images);
+      push(e.media.items);
+    }
   }
   return out;
 }
@@ -2357,10 +2363,11 @@ function postImageList(post) {
   var out = postRealImages(post);
   var e = post && post.embed;
   if (e && !out.length) {
-    if (hasType(e.$type, "embed.video") && e.thumbnail) {
-      out.push({ full: e.thumbnail, thumb: e.thumbnail });
-    } else if (e.external && e.external.thumb) {
-      out.push({ full: e.external.thumb, thumb: e.external.thumb });
+    var media = e.media || e;
+    if (hasType(media.$type, "embed.video") && media.thumbnail) {
+      out.push({ full: media.thumbnail, thumb: media.thumbnail });
+    } else if (media.external && media.external.thumb) {
+      out.push({ full: media.external.thumb, thumb: media.external.thumb });
     }
   }
   return out;
