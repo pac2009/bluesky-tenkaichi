@@ -1539,11 +1539,15 @@
       <input type="text" id="tagInput" value="#ブルスカ天下一武道会" placeholder="#ブルスカ天下一武道会" autocomplete="off" spellcheck="false">
       <button class="btn-primary" id="searchBtn">検索</button>
     </div>
-    <div class="hint">先頭の # は自動で補います（全角の＃・♯でもOK）。新しい順に最大100件ずつ読み込んで、画像付きの投稿を優先して並べます。続きは「もっと見る」で読めます。</div>
+    <div class="hint">先頭の # は自動で補います（全角の＃・♯でもOK）。新しい順に最大100件ずつ読み込んで、画像付きの投稿を優先して並べます。続きは「もっと見る」で読めます。対戦結果のシェア投稿は自動で除外します。</div>
     <div class="search-tools" id="searchTools" hidden>
       <label class="chip-toggle" id="imgOnlyChip">
         <input type="checkbox" id="imgOnlyToggle">
         <span>画像付きのみ表示</span>
+      </label>
+      <label class="chip-toggle" id="showResultChip" title="対戦結果のシェア投稿も表示する">
+        <input type="checkbox" id="showResultToggle">
+        <span>結果投稿も表示</span>
       </label>
       <span class="search-summary" id="tagStatus"></span>
     </div>
@@ -2592,6 +2596,7 @@ var tagSearch = {
   seen: {},
   until: null,      /* 次のページは、いちばん古い投稿の createdAt 以前から読む */
   imgOnly: false,
+  showResults: false, /* false＝対戦結果のシェア投稿を自動で除外（「結果投稿も表示」でON） */
   loading: false,
   more: false
 };
@@ -2604,6 +2609,41 @@ function stripHash(tag) {
 
 function bskySearchUrl(tag) {
   return "https://bsky.app/search?q=" + encodeURIComponent("#" + tag);
+}
+
+/* ---------- 対戦結果シェア投稿の自動除外 ----------
+   アプリが出す結果テキスト（1on1・トーナメント・リーグ戦・勝ち抜き戦・3on3・
+   タッグ戦・タッグトーナメント）だけが持つ見出し・凡例・定型行で判定する。
+   「描いた結果〜」「結果はどうなるかな？」のような通常のイラスト投稿は残す。 */
+var MATCH_RESULT_TITLE_RE = /ブルスカ[ \t\u3000]*[・･]?[ \t\u3000]*天下一武道会[ \t\u3000]*(?:🏆[ \t\u3000]*)?(?:トーナメント結果|勝ち抜き戦[ \t\u3000]*結果|3on3[ \t\u3000]*結果|タッグ戦結果|タッグトーナメント結果|結果)(?=[ \t\u3000]*(?:\n|$))/;
+var MATCH_RESULT_LEAGUE_RE = /(?:ブルスカ[ \t\u3000]*[・･]?[ \t\u3000]*リーグ戦[ \t\u3000]*結果|📊[^\n]{0,12}?リーグ(?:戦)?[ \t\u3000]*結果)(?=[ \t\u3000]*(?:[（(]|\n|$))/;
+var MATCH_RESULT_BODY_RES = [
+  /[⭕〇][ \t\u3000]*[=＝][ \t\u3000]*(?:ラウンド|セット)獲得[ \t\u3000]*[❌✖]+[ \t\u3000]*[=＝][ \t\u3000]*(?:ラウンド|セット)喪失/,
+  /🔺[ \t\u3000]*[=＝][ \t\u3000]*あいこ[ \t\u3000]*→[ \t\u3000]*サドンデス/,
+  /[（(][ \t\u3000]*🔥\d+[ \t\u3000]*\/[ \t\u3000]*⚡\d+[ \t\u3000]*\/[ \t\u3000]*🌀\d+[ \t\u3000]*[）)]/,
+  /⚡[ \t\u3000]*決まり手奥義[ \t\u3000]*[：:]/,
+  /📊[ \t\u3000]*(?:ラウンド|セット)[ \t\u3000]*[：:][ \t\u3000]*\d+[ \t\u3000]*[-−–][ \t\u3000]*\d+[ \t\u3000]*[（(]先に3(?:ラウンド|セット)[）)]/,
+  /到達ラウンド[ \t\u3000]*[：:][ \t\u3000]*第\d+戦/,
+  /倒した相手[ \t\u3000]*[（(]\d+人[）)][ \t\u3000]*[：:]/,
+  /参加\d+人・(?:勝ち抜き|総当たり)\d+試合/,
+  /──[ \t\u3000]*勝ち抜き経過[ \t\u3000]*[（(]\d+試合[）)][ \t\u3000]*──/
+];
+
+function isMatchResultPost(post) {
+  var text = (post && post.record && typeof post.record.text === "string") ? post.record.text : "";
+  if (!text) return false;
+  text = text.replace(/\r\n?/g, "\n");
+  if (MATCH_RESULT_TITLE_RE.test(text)) return true;
+  if (MATCH_RESULT_LEAGUE_RE.test(text)) return true;
+  for (var i = 0; i < MATCH_RESULT_BODY_RES.length; i++) {
+    if (MATCH_RESULT_BODY_RES[i].test(text)) return true;
+  }
+  /* 単独では普通の文章にもありうる定型行は、結果テキストの組み合わせで判定 */
+  if (/🏆[ \t\u3000]*優勝[ \t\u3000]*[：:]/.test(text) &&
+      /(?:🥈[ \t\u3000]*準優勝[ \t\u3000]*[：:]|ベスト(?:4|8)[ \t\u3000]*[：:]|…ほか\d+人|参加\d+人)/.test(text)) return true;
+  if (/挑戦者[ \t\u3000]*[：:]/.test(text) && /🏆[ \t\u3000]*\d+連勝/.test(text)) return true;
+  if (/🏆[ \t\u3000]*勝者[ \t\u3000]*[：:]/.test(text) && /[（(][ \t\u3000]*\d+[ \t\u3000]*[-−–][ \t\u3000]*\d+[ \t\u3000]*[）)]/.test(text)) return true;
+  return false;
 }
 
 /* 画像付き → 動画/リンクのサムネ → テキストのみ の順（各グループ内は投稿順） */
@@ -2706,14 +2746,28 @@ function tagSearchLabel() {
   return tagSearch.mode === "text" ? "本文「" + tagSearch.tag + "」" : "#" + tagSearch.tag;
 }
 
-/* 取得済みの配列から表示する分を作る（画像付き絞り込みはここだけ） */
+/* 取得済みの配列から表示する分を作る（結果除外と画像付き絞り込みはここだけ） */
 function tagSearchView() {
   var ordered = orderPostsForList(tagSearch.posts);
-  var list = ordered.ordered;
+  var all = ordered.ordered;
+  var excluded = 0;
+  var visible = [];
+  for (var i = 0; i < all.length; i++) {
+    if (isMatchResultPost(all[i])) {
+      excluded++;
+      if (!tagSearch.showResults) continue;
+    }
+    visible.push(all[i]);
+  }
+  var withImg = 0;
+  for (var j = 0; j < visible.length; j++) {
+    try { if (postRealImages(visible[j]).length) withImg++; } catch (e) { /* 壊れた投稿は数えない */ }
+  }
+  var list = visible;
   if (tagSearch.imgOnly) {
     list = list.filter(function (p) { return postRealImages(p).length > 0; });
   }
-  return { list: list, total: ordered.ordered.length, withImg: ordered.withImgCount };
+  return { list: list, total: visible.length, withImg: withImg, excluded: excluded };
 }
 
 function updateMoreButton() {
@@ -2732,6 +2786,8 @@ function renderTagSearch() {
 
   if (view.list.length) {
     listEl.innerHTML = renderTagPosts(view.list);
+  } else if (!view.total && view.excluded && !tagSearch.showResults) {
+    listEl.innerHTML = '<div class="result-empty">対戦結果の投稿 ' + view.excluded + '件を除外したら、残りは0件だったよ。「結果投稿も表示」にすると見られるよ。</div>';
   } else if (tagSearch.imgOnly && view.total) {
     listEl.innerHTML = '<div class="result-empty">画像付きの投稿は0件だよ。絞り込みをOFFにすると ' + view.total + '件 出るよ。</div>';
   } else {
@@ -2744,10 +2800,23 @@ function renderTagSearch() {
     if (tagSearch.imgOnly) chip.classList.add("is-on");
     else chip.classList.remove("is-on");
   }
+  var resultToggle = $("showResultToggle");
+  if (resultToggle) resultToggle.checked = !!tagSearch.showResults;
+  var resultChip = $("showResultChip");
+  if (resultChip) {
+    if (tagSearch.showResults) resultChip.classList.add("is-on");
+    else resultChip.classList.remove("is-on");
+  }
 
-  statusEl.textContent = tagSearch.imgOnly
+  var statusText = tagSearch.imgOnly
     ? tagSearchLabel() + "：画像付き " + view.withImg + "件 / 全" + view.total + "件"
     : tagSearchLabel() + "：全" + view.total + "件（画像付き " + view.withImg + "件）";
+  if (view.excluded > 0) {
+    statusText += tagSearch.showResults
+      ? "／結果投稿" + view.excluded + "件を含む"
+      : "／結果投稿" + view.excluded + "件を除外";
+  }
+  statusEl.textContent = statusText;
 
   updateMoreButton();
 }
@@ -2832,6 +2901,11 @@ $("searchMoreBtn").addEventListener("click", function () {
 
 $("imgOnlyToggle").addEventListener("change", function () {
   tagSearch.imgOnly = !!this.checked;
+  renderTagSearch();
+});
+
+$("showResultToggle").addEventListener("change", function () {
+  tagSearch.showResults = !!this.checked;
   renderTagSearch();
 });
 
